@@ -1,6 +1,8 @@
 using Blackjack.Cards;
+using System;
+using System.Numerics;
 
-namespace Blackjack;
+namespace Blackjack.Cards;
 
 public class Hand
 {
@@ -18,41 +20,43 @@ public class Hand
 
         foreach (Card card in cards)
         {
-            total += card.Value;
-
-            if (card.Value == 11)
+            int value = 0;
+            
+            switch (card.Rank)
             {
-                aceCount++;
+                case "J":
+                    value = 10;
+                    break;
+                case "Q":
+                    value = 10;
+                    break;
+                case "K":
+                    value = 10;
+                    break;
+                case "A":
+                    value = 11;
+                    aceCount++;
+                    break;
+                default:
+                    value = int.Parse(card.Rank);
+                    break;
             }
+            total += value;
         }
 
         // Change Aces from 11 to 1 when necessary.
-        while (total > 21 && aceCount > 0)
-        {
-            total -= 10;
-            aceCount--;
-        }
+        while (total > 21 && aceCount > 0) { total -= 10; aceCount--; }
 
         return total;
     }
 
-    public bool IsBlackjack()
-    {
-        return cards.Count == 2 && GetValue() == 21;
-    }
+    public bool IsBlackjack() { return cards.Count == 2 && GetValue() == 21; }
 
-    public bool IsBusted()
-    {
-        return GetValue() > 21;
-    }
+    public bool IsBusted() { return GetValue() > 21; }
 
     public void DisplayHand()
     {
-        foreach (Card card in cards)
-        {
-            Console.WriteLine($"  {card}");
-        }
-
+        foreach (Card card in cards) { Console.WriteLine($"  {card}"); }
         Console.WriteLine($"  Total: {GetValue()}");
     }
 
@@ -65,8 +69,5 @@ public class Hand
         Console.WriteLine("  [Hidden Card]");
     }
 
-    public void Clear()
-    {
-        cards.Clear();
-    }
+    public void Clear() { cards.Clear(); }
 }

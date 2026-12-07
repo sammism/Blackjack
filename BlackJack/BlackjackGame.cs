@@ -1,3 +1,5 @@
+using Blackjack.Cards;
+using Blackjack.Players;
 
 namespace Blackjack;
 
@@ -5,40 +7,42 @@ public class BlackjackGame
 {
     private const int STARTING_MONEY = 100;
     private const int MINIMUM_BET = 10;
-    private const int FREE_MONEY = 25;
+    private const int REFILL = 25;
+    private const int DEALER_ID = 0;
 
     private readonly Deck deck = new();
-    private readonly Hand playerHand = new();
-    private readonly Hand dealerHand = new();
+    private readonly List<Player> players = new();
 
-    private int balance = STARTING_MONEY;
     private int currentBet = 0;
+    private int playerIndex;
 
     public void Start()
     {
         Console.WriteLine("Welcome to Blackjack\n");
 
         bool playing = true;
+        InitializeGame();
+        playerIndex = 1;
 
         while (playing)
         {
-            if (balance < MINIMUM_BET)
-            {
-                balance += FREE_MONEY;
+            if (players[playerIndex].Money < MINIMUM_BET)
+            { 
+                players[playerIndex].Money += REFILL;
 
                 Console.WriteLine();
-                Console.WriteLine("You have run out of playable money!");
-                Console.WriteLine($"You received ${FREE_MONEY} for free.");
-                Console.WriteLine($"New balance: ${balance}");
+                Console.WriteLine("You have run out of playable Money!");
+                Console.WriteLine($"You received ${REFILL} for free.");
+                Console.WriteLine($"New balance: ${players[playerIndex].Money}");
             }
 
             Console.WriteLine();
-            Console.WriteLine($"Current balance: ${balance}");
+            Console.WriteLine($"Current balance: ${players[playerIndex].Money}");
 
             currentBet = GetBet();
 
-            playerHand.Clear();
-            dealerHand.Clear();
+            players[playerIndex].Hand.Clear();
+            players[DEALER_ID].Hand.Clear();
 
             deck.Shuffle();
 
@@ -46,19 +50,13 @@ public class BlackjackGame
 
             Console.WriteLine();
             Console.WriteLine("Round complete!");
-            Console.WriteLine($"Your balance: ${balance}");
-
-            if (balance < MINIMUM_BET)
-            {
-                Console.WriteLine(
-                    "You will receive $25 before the next round.");
-            }
+            Console.WriteLine($"Your balance: ${players[playerIndex].Money}");
 
             playing = AskToPlayAgain();
         }
 
         Console.WriteLine("\nGame Over!");
-        Console.WriteLine($"Final balance: ${balance}");
+        Console.WriteLine($"Final balance: ${players[playerIndex].Money}");
     }
 
     private int GetBet()
@@ -81,17 +79,38 @@ public class BlackjackGame
                 Console.WriteLine(
                     "Your bet must be at least $10.");
             }
-            else if (bet > balance)
+            else if (bet > players[playerIndex].Money)
             {
                 Console.WriteLine(
                     "You cannot bet more than your balance.");
             }
             else
             {
-                balance -= bet;
+                players[playerIndex].Money -= bet;
                 return bet;
             }
         }
+    }
+
+    private void InitializeGame()
+    {
+        int numPlayers = -1;
+
+        while(numPlayers < 0)
+        {
+            Console.WriteLine();
+            Console.WriteLine("How many players?: ");
+
+            if(int.TryParse(Console.ReadLine()?.Trim(), out int answer))
+                numPlayers = answer;
+            else
+                Console.WriteLine("Please type a number.");
+        }
+
+        for(int i = 0; i==numPlayers; i++)
+            players.Add(new Player(i, STARTING_MONEY));
+
+        
     }
 
     private void PlayRound()

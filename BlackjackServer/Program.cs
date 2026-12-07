@@ -1,4 +1,4 @@
 ﻿
 using BlackjackServer;
 
-await BlackjackClient.Main(args);
+await BlackjackClient.RunAsync(args);

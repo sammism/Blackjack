@@ -1,4 +1,3 @@
-
 using Blackjack.Data;
 using Blackjack.Network;
 
@@ -6,15 +5,10 @@ namespace Blackjack;
 
 public class BlackjackGame
 {
-    private const int DEFAULT_PORT = 4253;
-    private const string DEFAULT_IP = "127.0.0.1";
-
-
     private readonly NetworkClient client;
     private readonly ServerEventHandler eventHandler;
     private readonly BlackjackContext context;
-
-    private bool gameOver;
+    private bool connected;
 
     public BlackjackGame()
     {
@@ -23,138 +17,82 @@ public class BlackjackGame
         eventHandler = new ServerEventHandler(context, client.SendQuizAnswerAsync);
     }
 
-    public async Task StartAsync(
-        string ip = DEFAULT_IP,
-        int port = DEFAULT_PORT)
+    public async Task InitializeDatabaseAsync()
     {
-        Console.WriteLine("==============================");
-        Console.WriteLine("           BLACKJACK          ");
-        Console.WriteLine("==============================");
+        await eventHandler.InitializeAsync();
+        Console.WriteLine("Database initialized.");
+    }
 
+    public async Task ConnectToServerAsync(string name, string ip = "127.0.0.1", int port = 4253)
+    {
+        await client.ConnectAsync(ip, port);
+        connected = true;
+        Console.WriteLine("Connected to server.");
+        _ = Task.Run(ReceiveServerEventsAsync);
+        await client.RegisterNameAsync(name);
+        Console.WriteLine($"Registered as {name}.");
+    }
+
+    private async Task ReceiveServerEventsAsync()
+    {
         try
         {
-            await client.ConnectAsync(ip, port);
-            Console.WriteLine("Connected to server!");
-            Task receiveTask = ReceiveLoopAsync();
-            Console.Write("Enter your name: ");
-            string name = Console.ReadLine()?.Trim() ?? "";
-            if (string.IsNullOrWhiteSpace(name) || name.Contains(','))
+            while (connected)
             {
-                Console.WriteLine("Invalid name.");
-                gameOver = true;
-                return;
+                string? message = await client.ReceiveEventAsync();
+                if (message == null)
+                    break;
+
+                await eventHandler.HandleEventAsync(message);
             }
-
-            await client.RegisterNameAsync(name);
-            Console.WriteLine("Registration request sent.");
-            await InputLoopAsync();
-
-            await receiveTask;
         }
-        catch (Exception ex)
+        catch (IOException ex)
         {
-            Console.WriteLine($"Error: {ex.Message}");
+            Console.WriteLine($"Network connection error: {ex.Message}");
+        }
+        catch (ObjectDisposedException)
+        {
         }
         finally
         {
-            gameOver = true;
-            client.Disconnect();
-
-            Console.WriteLine("Disconnected from server.");
+            connected = false;
         }
     }
 
-    private async Task ReceiveLoopAsync()
+    public async Task PlaceBetAsync(int bet)
     {
-        while (!gameOver)
-        {
-            string? message = await client.ReceiveEventAsync();
-
-            if (message == null)
-            {
-                Console.WriteLine("Server disconnected.");
-                gameOver = true;
-                break;
-            }
-
-            try
-            {
-                eventHandler.HandleEvent(message);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(
-                    $"Error handling server event: {ex.Message}");
-            }
-        }
+        if (connected)
+            await client.PlaceBetAsync(bet);
     }
 
-    private async Task InputLoopAsync()
+    public async Task HitAsync()
     {
-        while (!gameOver)
-        {
-            string? input = Console.ReadLine();
-
-            if (input == null)
-                break;
-
-            await ProcessInputAsync(input);
-        }
+        if (connected)
+            await client.HitAsync();
     }
 
-    private async Task ProcessInputAsync(string input)
+    public async Task StandAsync()
     {
-        switch (input.Trim().ToLower())
-        {
-            case "1":
-            case "hit":
-                await client.HitAsync();
-                Console.WriteLine("Hit request sent.");
-                break;
-
-            case "2":
-            case "stand":
-                await client.StandAsync();
-                Console.WriteLine("Stand request sent.");
-                break;
-
-            default:
-                if (int.TryParse(input, out int bet))
-                {
-                    if (bet < 10)
-                    {
-                        Console.WriteLine(
-                            "Minimum bet is $10.");
-                        return;
-                    }
-
-                    await client.PlaceBetAsync(bet);
-
-                    Console.WriteLine(
-                        $"Bet request sent: ${bet}");
-                }
-                else
-                {
-                    Console.WriteLine(
-                        "Enter a bet amount, 1 to Hit, or 2 to Stand.");
-                }
-
-                break;
-        }
+        if (connected)
+            await client.StandAsync();
     }
 
-    public async Task AnswerQuizAsync(int answer)
+    public async Task SendQuizAnswerAsync(int answer)
     {
-        await client.SendQuizAnswerAsync(answer.ToString());
+        if (connected)
+            await client.SendQuizAnswerAsync(answer);
     }
 
-    public void Stop()
+    public void Disconnect()
     {
-        gameOver = true;
+        connected = false;
         client.Disconnect();
+        Console.WriteLine("Disconnected from server.");
     }
-}
 
-internal class NetworkClient
-{
+    public void Dispose()
+    {
+        Disconnect();
+        context.Dispose();
+    }
 }

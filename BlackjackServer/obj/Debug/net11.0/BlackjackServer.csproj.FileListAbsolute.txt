@@ -1,0 +1,5 @@
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.AssemblyInfoInputs.cache
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.AssemblyInfo.cs
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.csproj.CoreCompileInputs.cache
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.sourcelink.json

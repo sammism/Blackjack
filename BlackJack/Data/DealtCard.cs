@@ -5,7 +5,6 @@ public class DealtCard
 {
     public int ID { get; set; }
 
-    // Original server card value: 1 = Ace, 11 = Jack, etc.
     public int Value { get; set; }
 
     public string Suit { get; set; } = "";

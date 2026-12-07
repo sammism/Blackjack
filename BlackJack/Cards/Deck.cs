@@ -3,7 +3,7 @@ namespace Blackjack.Cards;
 
 public class Deck
 {
-    private readonly List<Card> cards = new();
+    private readonly List<Card> cards = [];
     public int Count => cards.Count;
     private int currentCard = 0;
 
@@ -38,7 +38,7 @@ public class Deck
 
 internal static class Helpers
 {
-    public static readonly string[] Suits = { "Hearts", "Spades", "Diamonds", "Clubs" };
+    public static readonly string[] Suits = ["Hearts", "Spades", "Diamonds", "Clubs"];
     public static readonly string[] Ranks =
-        { "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K" };
+        ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"];
 }

@@ -27,7 +27,7 @@ public class Statistics
 
     public int PlayerWithMostWins()
     {
-        return db.PlayerHands
+        var winner = db.PlayerHands
             .Where(h => h.Result == "Win")
             .GroupBy(h => h.PlayerID)
             .Select(g => new
@@ -37,8 +37,9 @@ public class Statistics
             })
             .OrderByDescending(g => g.Wins)
             .ThenBy(g => g.PlayerID)
-            .Select(g => g.PlayerID)
             .FirstOrDefault();
+
+        return winner?.PlayerID ?? -1;
     }
 
     public int PlayerCardTotal(int playerId, int rounds)
@@ -70,13 +71,13 @@ public class Statistics
         int currentStreak = 0;
         int longestStreak = 0;
 
-        foreach (var result in results)
+        foreach (string result in results)
         {
             if (result == "Win")
             {
                 currentStreak++;
-                longestStreak = Math.Max(
-                    longestStreak, currentStreak);
+
+                longestStreak = Math.Max(longestStreak, currentStreak);
             }
             else
             {

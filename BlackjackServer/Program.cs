@@ -1,3 +1,4 @@
-﻿using Blackjack.Server;
+﻿
+using BlackjackServer;
 
 await BlackjackClient.Main(args);

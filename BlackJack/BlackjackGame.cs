@@ -3,18 +3,27 @@ using Blackjack.Network;
 
 namespace Blackjack;
 
-public class BlackjackGame
+public class BlackjackGame : IDisposable
 {
     private readonly NetworkClient client;
     private readonly ServerEventHandler eventHandler;
     private readonly BlackjackContext context;
+
     private bool connected;
+    private bool canBet;
+    private bool canPlay;
+    private bool registered;
 
     public BlackjackGame()
     {
         context = new BlackjackContext();
         client = new NetworkClient();
-        eventHandler = new ServerEventHandler(context, client.SendQuizAnswerAsync);
+
+        eventHandler = new ServerEventHandler(
+            context,
+            client.SendQuizAnswerAsync,
+            SetBettingAvailable,
+            SetTurnAvailable);
     }
 
     public async Task InitializeDatabaseAsync()
@@ -23,14 +32,17 @@ public class BlackjackGame
         Console.WriteLine("Database initialized.");
     }
 
-    public async Task ConnectToServerAsync(string name, string ip = "127.0.0.1", int port = 4253)
+    public async Task ConnectToServerAsync(
+        string name,
+        string ip = "127.0.0.1",
+        int port = 4253)
     {
         await client.ConnectAsync(ip, port);
         connected = true;
-        Console.WriteLine("Connected to server.");
+
         _ = Task.Run(ReceiveServerEventsAsync);
+
         await client.RegisterNameAsync(name);
-        Console.WriteLine($"Registered as {name}.");
     }
 
     private async Task ReceiveServerEventsAsync()
@@ -40,15 +52,20 @@ public class BlackjackGame
             while (connected)
             {
                 string? message = await client.ReceiveEventAsync();
+
                 if (message == null)
                     break;
 
                 await eventHandler.HandleEventAsync(message);
+
+                if (eventHandler.PlayerID >= 0)
+                    registered = true;
             }
         }
         catch (IOException ex)
         {
-            Console.WriteLine($"Network connection error: {ex.Message}");
+            if (connected)
+                Console.WriteLine($"Network error: {ex.Message}");
         }
         catch (ObjectDisposedException)
         {
@@ -61,33 +78,53 @@ public class BlackjackGame
 
     public async Task PlaceBetAsync(int bet)
     {
-        if (connected)
-            await client.PlaceBetAsync(bet);
+        if (!connected || !registered || !canBet)
+        {
+            Console.WriteLine("You cannot bet right now.");
+            return;
+        }
+
+        await client.PlaceBetAsync(bet);
+        canBet = false;
     }
 
     public async Task HitAsync()
     {
-        if (connected)
-            await client.HitAsync();
+        if (!connected || !canPlay)
+        {
+            Console.WriteLine("It is not your turn.");
+            return;
+        }
+
+        await client.HitAsync();
     }
 
     public async Task StandAsync()
     {
-        if (connected)
-            await client.StandAsync();
+        if (!connected || !canPlay)
+        {
+            Console.WriteLine("It is not your turn.");
+            return;
+        }
+
+        await client.StandAsync();
+        canPlay = false;
     }
 
-    public async Task SendQuizAnswerAsync(int answer)
+    public void SetBettingAvailable(bool available)
     {
-        if (connected)
-            await client.SendQuizAnswerAsync(answer);
+        canBet = available;
+    }
+
+    public void SetTurnAvailable(bool available)
+    {
+        canPlay = available;
     }
 
     public void Disconnect()
     {
         connected = false;
         client.Disconnect();
-        Console.WriteLine("Disconnected from server.");
     }
 
     public void Dispose()

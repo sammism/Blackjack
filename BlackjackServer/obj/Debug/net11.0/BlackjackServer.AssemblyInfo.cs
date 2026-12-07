@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BlackjackServer")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+24a3c01c5836f457a4c195dcdce75c79c4631a1b")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+eb6b1dbcca43944b5cf1cb0286cc1024e0a14157")]
 [assembly: System.Reflection.AssemblyProductAttribute("BlackjackServer")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BlackjackServer")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

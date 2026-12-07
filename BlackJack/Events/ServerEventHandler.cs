@@ -1,444 +1,239 @@
-
-using Blackjack.Data;
+using Blackjack.Data; 
+using Microsoft.EntityFrameworkCore; 
 using Stats;
-using Microsoft.EntityFrameworkCore;
 
 namespace Blackjack.Network;
 
-public class ServerEventHandler
-{
-    private readonly BlackjackContext context;
-    private readonly Statistics statistics;
-    private readonly Func<int, Task> sendQuizAnswer;
+public class ServerEventHandler 
+{ 
+    private readonly BlackjackContext db; 
+    private readonly Func<int, Task> sendQuizAnswer; 
+    private readonly Statistics statistics; 
+    private GameRound? currentRound; 
+    private int playerId {get; set;}= -1; 
+    private int currentQuizId = -1; 
+    private bool gameOver;
 
-    private GameRound? currentRound;
+    public int PlayerID => playerId;
+    public bool GameOver => gameOver;
+    private readonly Action<bool> setBettingAvailable;
+    private readonly Action<bool> setTurnAvailable;
 
-    public ServerEventHandler(BlackjackContext context, Func<int, Task> sendQuizAnswer)
+    public ServerEventHandler( BlackjackContext context,
+                                Func<int, Task> answerCallback,
+                                Action<bool> bettingCallback,
+                                Action<bool> turnCallback)
     {
-        this.context = context;
+        db = context;
+        sendQuizAnswer = answerCallback;
         statistics = new Statistics(context);
-        this.sendQuizAnswer = sendQuizAnswer;
+        setBettingAvailable = bettingCallback;
+        setTurnAvailable = turnCallback;
     }
 
     public async Task InitializeAsync()
     {
-        await context.Database.MigrateAsync();
+        await db.Database.MigrateAsync();
     }
 
     public async Task HandleEventAsync(string message)
     {
         string[] parts = message.Split(',');
-
-        if (parts.Length == 0 || !int.TryParse(parts[0], out int eventId))
-            return;
+        if (parts.Length == 0 || !int.TryParse(parts[0], out int eventId)) return;
 
         switch ((ServerEventType)eventId)
         {
             case ServerEventType.ClientConnection:
-                HandleClientConnection(parts);
+                Console.WriteLine("Connected to server.");
                 break;
-
             case ServerEventType.OnClientRegistration:
-                HandleRegistration(parts);
+                playerId = int.Parse(parts[1]);
+                Console.WriteLine($"Your player ID is {playerId}.");
                 break;
-
             case ServerEventType.PlayerJoined:
-                HandlePlayerJoined(parts);
+                Console.WriteLine($"Player {parts[1]} joined.");
                 break;
-
             case ServerEventType.PlayerLeft:
-                HandlePlayerLeft(parts);
+                Console.WriteLine($"Player {parts[1]} left.");
                 break;
-
             case ServerEventType.RoundStarted:
-                await HandleRoundStartedAsync(parts);
+                setBettingAvailable(true);
+                await HandleRoundStarted(parts);
                 break;
-
             case ServerEventType.RoundEnded:
-                await HandleRoundEndedAsync(parts);
+                setBettingAvailable(false);
+                setTurnAvailable(false);
+                await HandleRoundEnded();
                 break;
-
             case ServerEventType.CardDealt:
-                await HandleCardDealtAsync(parts);
+                await HandleCardDealt(parts);
                 break;
-
             case ServerEventType.TurnStarted:
-                HandleTurnStarted(parts);
+                int turnPlayerId = int.Parse(parts[1]);
+                setTurnAvailable(turnPlayerId == playerId);
+                Console.WriteLine($"Player {turnPlayerId}'s turn started.");
                 break;
-
             case ServerEventType.TurnEnded:
-                HandleTurnEnded(parts);
+                int endedPlayerId = int.Parse(parts[1]);
+                if (endedPlayerId == playerId)
+                    setTurnAvailable(false);
+                Console.WriteLine($"Player {endedPlayerId}'s turn ended.");
                 break;
-
             case ServerEventType.PlayerBusted:
-                await HandlePlayerBustedAsync(parts);
+                Console.WriteLine($"Player {parts[1]} busted!");
+                await UpdatePlayerResult(int.Parse(parts[1]), "Bust");
                 break;
-
             case ServerEventType.PlayerStood:
-                await HandlePlayerStoodAsync(parts);
+                Console.WriteLine($"Player {parts[1]} stood.");
                 break;
-
             case ServerEventType.DealerHoleCardRevealed:
-                await HandleDealerHoleCardAsync(parts);
+                Console.WriteLine("Dealer revealed their hidden card.");
                 break;
-
             case ServerEventType.BetPlaced:
-                await HandleBetPlacedAsync(parts);
+                await HandleBetPlaced(parts);
                 break;
-
             case ServerEventType.BetResolved:
-                await HandleBetResolvedAsync(parts);
+                await HandleBetResolved(parts);
                 break;
-
             case ServerEventType.QuizEvent:
-                await HandleQuizAsync(parts);
+                await HandleQuiz(parts);
                 break;
-
             case ServerEventType.GameOverEvent:
-                HandleGameOver();
+                gameOver = true;
+                Console.WriteLine("Game over!");
                 break;
         }
     }
-    private void HandleClientConnection(string[] parts)
+
+    private async Task HandleRoundStarted(string[] parts)
     {
-        Console.WriteLine("Connected to server.");
-
-        for (int i = 1; i < parts.Length; i++)
-        {
-            Console.WriteLine($"Connected player: {parts[i]}");
-        }
-    }
-
-    private void HandleRegistration(string[] parts)
-    {
-        if (parts.Length < 2)
-            return;
-
-        Console.WriteLine($"Your ID: {parts[1]}");
-    }
-
-    private void HandlePlayerJoined(string[] parts)
-    {
-        if (parts.Length < 2)
-            return;
-
-        Console.WriteLine($"Player {parts[1]} joined.");
-    }
-
-    private void HandlePlayerLeft(string[] parts)
-    {
-        if (parts.Length < 2)
-            return;
-
-        Console.WriteLine($"Player {parts[1]} left.");
-    }
-
-    private async Task HandleRoundStartedAsync(string[] parts)
-    {
-        if (parts.Length < 2 || !int.TryParse(parts[1], out int roundId))
-            return;
-
-        currentRound = new GameRound
-        {
-            RoundNumber = roundId,
-            DealerBust = false,
-            DealerVisibleCard = 0
-        };
-
-        context.Rounds.Add(currentRound);
-        await context.SaveChangesAsync();
-
-        Console.WriteLine($"Round {roundId} started.");
-    }
-
-    private async Task HandleRoundEndedAsync(string[] parts)
-    {
+        int roundNumber = int.Parse(parts[1]);
+        currentRound = await db.Rounds.FirstOrDefaultAsync(r => r.RoundNumber == roundNumber);
         if (currentRound == null)
-            return;
+        {
+            currentRound = new GameRound { RoundNumber = roundNumber };
+            db.Rounds.Add(currentRound);
+        }
+        await db.SaveChangesAsync();
+        Console.WriteLine($"Round {roundNumber} started.");
+    }
 
-        currentRound.DealerBust = CalculateDealerBust(currentRound.DealerCards);
-
-        await context.SaveChangesAsync();
-        Console.WriteLine($"Round {currentRound.RoundNumber} ended.");
-
+    private async Task HandleRoundEnded()
+    {
+        if (currentRound == null) return;
+        await db.SaveChangesAsync();
+        Console.WriteLine("Round completed.");
         currentRound = null;
     }
 
-    private async Task HandleCardDealtAsync(string[] parts)
+    private async Task HandleCardDealt(string[] parts)
     {
-        if (parts.Length < 4 || currentRound == null)
-            return;
-
-        if (!int.TryParse(parts[1], out int playerId) || !int.TryParse(parts[2], out int value))
-            return;
-
+        if (currentRound == null) return;
+        int recipientId = int.Parse(parts[1]);
+        int value = int.Parse(parts[2]);
         string suit = parts[3];
+        bool isDealer = recipientId == 0;
 
-        DealtCard card = new()
-        {
-            Value = value,
-            Suit = suit,
-            GameRoundID = currentRound.ID,
-            PlayerID = playerId,
-            IsDealer = playerId == 0
-        };
+        var card = new DealtCard { Value = value, Suit = suit, GameRoundID = currentRound.ID, PlayerID = recipientId, IsDealer = isDealer };
+        db.Cards.Add(card);
 
-        if (playerId == 0)
+        if (isDealer)
         {
             currentRound.DealerCards.Add(card);
-
-            if (currentRound.DealerVisibleCard == 0)
-                currentRound.DealerVisibleCard = value;
+            if (currentRound.DealerVisibleCard == 0) currentRound.DealerVisibleCard = value;
         }
         else
         {
-            PlayerHandRecord hand = await GetOrCreatePlayerHandAsync(playerId);
-
+            var hand = await db.PlayerHands.FirstOrDefaultAsync(h => h.PlayerID == recipientId && h.GameRoundID == currentRound.ID);
+            if (hand == null)
+            {
+                hand = new PlayerHandRecord { PlayerID = recipientId, GameRoundID = currentRound.ID };
+                db.PlayerHands.Add(hand);
+            }
+            card.PlayerHandRecord = hand;
             hand.Cards.Add(card);
         }
 
-        await context.SaveChangesAsync();
-
-        Console.WriteLine($"Player {playerId} received {value} of {suit}.");
+        await db.SaveChangesAsync();
+        Console.WriteLine($"Player {recipientId} received {value} of {suit}.");
     }
 
-    private void HandleTurnStarted(string[] parts)
+    private async Task HandleBetPlaced(string[] parts)
     {
-        if (parts.Length < 2)
-            return;
-
-        Console.WriteLine(
-            $"Player {parts[1]}'s turn started.");
-    }
-
-    private void HandleTurnEnded(string[] parts)
-    {
-        if (parts.Length < 2)
-            return;
-
-        Console.WriteLine(
-            $"Player {parts[1]}'s turn ended.");
-    }
-
-    private async Task HandlePlayerBustedAsync(string[] parts)
-    {
-        if (parts.Length < 2 ||
-            !int.TryParse(parts[1], out int playerId))
-            return;
-
-        PlayerHandRecord hand =
-            await GetOrCreatePlayerHandAsync(playerId);
-
-        hand.Result = "Bust";
-        await context.SaveChangesAsync();
-
-        Console.WriteLine($"Player {playerId} busted!");
-    }
-
-    private async Task HandlePlayerStoodAsync(string[] parts)
-    {
-        if (parts.Length < 2 || !int.TryParse(parts[1], out int playerId))
-            return;
-
-        PlayerHandRecord hand = await GetOrCreatePlayerHandAsync(playerId);
-
-        if (hand.Result == "Pending")
-            hand.Result = "Stand";
-
-        await context.SaveChangesAsync();
-
-        Console.WriteLine($"Player {playerId} stood.");
-    }
-
-    private async Task HandleDealerHoleCardAsync(string[] parts)
-    {
-        if (parts.Length < 3 || currentRound == null || !int.TryParse(parts[1], out int value))
-            return;
-
-        string suit = parts[2];
-        bool exists = currentRound.DealerCards.Any(
-            c => c.Value == value && c.Suit == suit);
-
-        if (!exists)
-        {
-            currentRound.DealerCards.Add(new DealtCard
-            {
-                Value = value,
-                Suit = suit,
-                GameRoundID = currentRound.ID,
-                PlayerID = 0,
-                IsDealer = true
-            });
-        }
-
-        await context.SaveChangesAsync();
-
-        Console.WriteLine($"Dealer revealed {value} of {suit}.");
-    }
-
-    // EVENT 13
-    private async Task HandleBetPlacedAsync(string[] parts)
-    {
-        if (parts.Length < 3 || !int.TryParse(parts[1], out int playerId) || !int.TryParse(parts[2], out int bet))
-            return;
-
-        PlayerHandRecord hand =
-            await GetOrCreatePlayerHandAsync(playerId);
-
+        int id = int.Parse(parts[1]);
+        int bet = int.Parse(parts[2]);
+        if (currentRound == null) return;
+        var hand = await GetOrCreateHand(id);
         hand.Bet = bet;
-        await context.SaveChangesAsync();
-        Console.WriteLine($"Player {playerId} bet ${bet}.");
+        await db.SaveChangesAsync();
+        Console.WriteLine($"Player {id} bet ${bet}.");
     }
 
-    private async Task HandleBetResolvedAsync(string[] parts)
+    private async Task HandleBetResolved(string[] parts)
     {
-        if (parts.Length < 3 ||!int.TryParse(parts[1], out int playerId) || !int.TryParse(parts[2], out int winnings))
-            return;
-
-        PlayerHandRecord hand = await GetOrCreatePlayerHandAsync(playerId);
-
+        int id = int.Parse(parts[1]);
+        int winnings = int.Parse(parts[2]);
+        if (currentRound == null) return;
+        var hand = await GetOrCreateHand(id);
         hand.Winnings = winnings;
-
-        if (hand.Result != "Bust")
-        {
-            if (winnings > hand.Bet)
-                hand.Result = "Win";
-            else if (winnings == hand.Bet)
-                hand.Result = "Push";
-            else
-                hand.Result = "Loss";
-        }
-
-        await context.SaveChangesAsync();
-
-        Console.WriteLine($"Player {playerId} received ${winnings}.");
+        if (hand.Result == "Pending") hand.Result = winnings > hand.Bet ? "Win" : winnings == hand.Bet ? "Tie" : "Loss";
+        await db.SaveChangesAsync();
+        Console.WriteLine($"Player {id} received ${winnings}.");
     }
 
-    private async Task HandleQuizAsync(string[] parts)
+    private async Task<PlayerHandRecord> GetOrCreateHand(int id)
     {
-        if (parts.Length < 2 || !int.TryParse(parts[1], out int quizId))
-            return;
+        if (currentRound == null) throw new InvalidOperationException("No active round.");
+        var hand = await db.PlayerHands.FirstOrDefaultAsync(h => h.PlayerID == id && h.GameRoundID == currentRound.ID);
+        if (hand != null) return hand;
+        hand = new PlayerHandRecord { PlayerID = id, GameRoundID = currentRound.ID };
+        db.PlayerHands.Add(hand);
+        return hand;
+    }
 
-        int answer;
+    private async Task UpdatePlayerResult(int id, string result)
+    {
+        if (currentRound == null) return;
+        var hand = await GetOrCreateHand(id);
+        hand.Result = result;
+        await db.SaveChangesAsync();
+    }
+
+    private async Task HandleQuiz(string[] parts)
+    {
+        int quizId = int.Parse(parts[1]);
+        int answer = 0;
 
         switch (quizId)
         {
             case 1:
-                if (!TryGetInt(parts, 2, out int roundNumber))
-                    return;
-
-                answer = statistics.DidAnyoneBust(roundNumber) ? 1 : 0;
+                answer = statistics.DidAnyoneBust(int.Parse(parts[2])) ? 1 : 0;
                 break;
-
             case 2:
-                if (!TryGetInt(parts, 2, out int cardValue))
-                    return;
-
-                answer = statistics.CountCards(cardValue);
+                answer = statistics.CountCards(int.Parse(parts[2]));
                 break;
-
             case 3:
                 answer = statistics.PlayerWithMostWins();
                 break;
-
             case 4:
-                if (!TryGetInt(parts, 2, out int playerId) || !TryGetInt(parts, 3, out int rounds))
-                    return;
-
-                answer = statistics.PlayerCardTotal(playerId, rounds);
+                answer = statistics.PlayerCardTotal(int.Parse(parts[2]), int.Parse(parts[3]));
                 break;
-
             case 5:
-                if (!TryGetInt(parts, 2, out int streakPlayer))
-                    return;
-
-                answer = statistics.LongestWinningStreak(streakPlayer);
+                answer = statistics.LongestWinningStreak(int.Parse(parts[2]));
                 break;
-
             case 6:
-                if (!TryGetInt(parts, 2, out int dealerCard))
-                    return;
-
-                double proportion =statistics.DealerBustPercentage(dealerCard);
-
-                answer = (int)Math.Round(proportion * 100, MidpointRounding.AwayFromZero);
+                answer = Convert.ToInt32(statistics.DealerBustPercentage(int.Parse(parts[2])));
                 break;
-
             default:
                 Console.WriteLine($"Unknown quiz ID: {quizId}");
                 return;
         }
 
-        Console.WriteLine($"Quiz {quizId} answer: {answer}");
-
+        currentQuizId = quizId;
+        Console.WriteLine($"Quiz {quizId}: Answer = {answer}");
         await sendQuizAnswer(answer);
-    }
-
-    private void HandleGameOver()
-    {
-        Console.WriteLine("Game over!");
+        currentQuizId = -1;
     }
 
 
-    private async Task<PlayerHandRecord> GetOrCreatePlayerHandAsync(int playerId)
-    {
-        if (currentRound == null)
-        {
-            throw new InvalidOperationException("Cannot create a player hand without an active round.");
-        }
-
-        PlayerHandRecord? hand = currentRound.PlayerHands.FirstOrDefault(p => p.ID == playerId);
-
-        if (hand != null)
-            return hand;
-
-        hand = new PlayerHandRecord
-        {
-            PlayerID = playerId,
-            GameRoundID = currentRound.ID,
-            Result = "Pending"
-        };
-
-        currentRound.PlayerHands.Add(hand);
-        await context.SaveChangesAsync();
-        return hand;
-    }
-
-    private static bool CalculateDealerBust(
-        List<DealtCard> cards)
-    {
-        int total = 0;
-        int aces = 0;
-
-        foreach (DealtCard card in cards)
-        {
-            if (card.Value == 1)
-            {
-                total += 11;
-                aces++;
-            }
-            else
-            {
-                total += Math.Min(card.Value, 10);
-            }
-        }
-
-        while (total > 21 && aces > 0)
-        {
-            total -= 10;
-            aces--;
-        }
-
-        return total > 21;
-    }
-
-    private static bool TryGetInt(
-        string[] parts,
-        int index,
-        out int value)
-    {
-        value = 0;
-
-        return parts.Length > index && int.TryParse(parts[index], out value);
-    }
 }

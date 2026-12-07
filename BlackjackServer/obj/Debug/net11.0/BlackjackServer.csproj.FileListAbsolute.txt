@@ -1,5 +1,17 @@
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\bin\Debug\net11.0\BlackjackServer.exe
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\bin\Debug\net11.0\BlackjackServer.deps.json
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\bin\Debug\net11.0\BlackjackServer.runtimeconfig.json
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\bin\Debug\net11.0\BlackjackServer.runtimeconfig.dev.json
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\bin\Debug\net11.0\BlackjackServer.dll
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\bin\Debug\net11.0\BlackjackServer.pdb
 C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.GeneratedMSBuildEditorConfig.editorconfig
 C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.AssemblyInfoInputs.cache
 C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.AssemblyInfo.cs
 C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.csproj.CoreCompileInputs.cache
 C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.sourcelink.json
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.dll
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\refint\BlackjackServer.dll
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.pdb
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\BlackjackServer.genruntimeconfig.cache
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\ref\BlackjackServer.dll
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackServer\obj\Debug\net11.0\Blackjac.A1113C16.Up2Date

@@ -1,3 +1,5 @@
+
+using System;
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
@@ -6,7 +8,7 @@ using System.Net.Sockets;
 // dotnet run <port> (defaults to 4253)
 // Afterwards simply type what you want to send to your connected client(s).
 
-namespace Blackjack.Network;
+namespace BlackjackServer;
 
 class BlackjackClient
 {

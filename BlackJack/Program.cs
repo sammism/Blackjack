@@ -19,8 +19,6 @@ try
     Console.WriteLine("  stand - Stand");
     Console.WriteLine("  exit - Disconnect");
 
-    bool running = true;
-
 while (true)
 {
     Console.WriteLine("\n1. Place bet");

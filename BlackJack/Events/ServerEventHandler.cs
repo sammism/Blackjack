@@ -48,7 +48,7 @@ public class ServerEventHandler
                 break;
             case ServerEventType.OnClientRegistration:
                 playerId = int.Parse(parts[1]);
-                Console.WriteLine($"Your player ID is {playerId}.");
+                Console.WriteLine($"Registered player ID: {playerId}");
                 break;
             case ServerEventType.PlayerJoined:
                 Console.WriteLine($"Player {parts[1]} joined.");
@@ -70,8 +70,13 @@ public class ServerEventHandler
                 break;
             case ServerEventType.TurnStarted:
                 int turnPlayerId = int.Parse(parts[1]);
+
+                Console.WriteLine($"DEBUG: Your ID = {playerId}");
+                Console.WriteLine($"DEBUG: Turn player ID = {turnPlayerId}");
+
                 setTurnAvailable(turnPlayerId == playerId);
-                Console.WriteLine($"Player {turnPlayerId}'s turn started.");
+
+                Console.WriteLine($"DEBUG: Is your turn = {turnPlayerId == playerId}");
                 break;
             case ServerEventType.TurnEnded:
                 int endedPlayerId = int.Parse(parts[1]);

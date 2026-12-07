@@ -9,7 +9,7 @@ public class NetworkClient
     private StreamWriter? writer;
     private readonly SemaphoreSlim writeLock = new(1, 1);
 
-    public async Task ConnectAsync(string ip = "127.0.0.1", int port = 4253)
+    public async Task ConnectAsync(string ip = "127.0.0.1", int port = 4254)
     {
         tcpClient = new TcpClient();
         await tcpClient.ConnectAsync(ip, port);

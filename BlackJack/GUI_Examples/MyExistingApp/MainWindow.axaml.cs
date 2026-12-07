@@ -39,6 +39,7 @@ public partial class MainWindow : Window, IDisposable
         }
 
         ConnectButton.IsEnabled = false;
+        ConnectionDetails.IsVisible = false;
         ConnectionStatus.Text = "●  CONNECTING";
         ConnectionStatus.Foreground = Avalonia.Media.Brushes.Goldenrod;
         try
@@ -52,6 +53,8 @@ public partial class MainWindow : Window, IDisposable
             ConnectionStatus.Text = "●  DISCONNECTED";
             ConnectionStatus.Foreground = Avalonia.Media.Brushes.Salmon;
             AddActivity($"Connection failed: {ex.Message}");
+            ConnectionDetails.Text = ex.ToString();
+            ConnectionDetails.IsVisible = true;
             ConnectButton.IsEnabled = true;
         }
         catch (IOException ex)
@@ -59,6 +62,8 @@ public partial class MainWindow : Window, IDisposable
             ConnectionStatus.Text = "●  DISCONNECTED";
             ConnectionStatus.Foreground = Avalonia.Media.Brushes.Salmon;
             AddActivity($"Network error: {ex.Message}");
+            ConnectionDetails.Text = ex.ToString();
+            ConnectionDetails.IsVisible = true;
             ConnectButton.IsEnabled = true;
         }
         catch (InvalidDataException ex)
@@ -66,6 +71,8 @@ public partial class MainWindow : Window, IDisposable
             ConnectionStatus.Text = "●  SERVER ERROR";
             ConnectionStatus.Foreground = Avalonia.Media.Brushes.Salmon;
             AddActivity(ex.Message);
+            ConnectionDetails.Text = ex.ToString();
+            ConnectionDetails.IsVisible = true;
             ConnectButton.IsEnabled = true;
         }
         catch (FormatException ex)
@@ -73,7 +80,19 @@ public partial class MainWindow : Window, IDisposable
             ConnectionStatus.Text = "●  SERVER ERROR";
             ConnectionStatus.Foreground = Avalonia.Media.Brushes.Salmon;
             AddActivity($"Malformed server event: {ex.Message}");
+            ConnectionDetails.Text = ex.ToString();
+            ConnectionDetails.IsVisible = true;
             ConnectButton.IsEnabled = true;
+        }
+        catch (Exception ex)
+        {
+            ConnectionStatus.Text = "●  CONNECTION ERROR";
+            ConnectionStatus.Foreground = Avalonia.Media.Brushes.Salmon;
+            ConnectButton.IsEnabled = true;
+            AddActivity($"Connection failed ({ex.GetType().Name}): {ex.Message}");
+            ConnectionDetails.Text = ex.ToString();
+            ConnectionDetails.IsVisible = true;
+            Console.Error.WriteLine($"Connection failed: {ex}");
         }
     }
 
@@ -125,6 +144,8 @@ public partial class MainWindow : Window, IDisposable
     {
         Dispatcher.UIThread.Post(() =>
         {
+            try
+            {
             string[] parts = message.Split(',');
             if (!int.TryParse(parts[0], out int eventId))
                 return;
@@ -304,6 +325,13 @@ public partial class MainWindow : Window, IDisposable
             BetButton.IsEnabled = game.CanBet;
             HitButton.IsEnabled = game.CanPlay;
             StandButton.IsEnabled = game.CanPlay;
+            }
+            catch (Exception ex)
+            {
+                string error = $"Could not display server event '{message}': {ex.Message}";
+                Console.Error.WriteLine($"{error}{Environment.NewLine}{ex}");
+                AddActivity(error);
+            }
         });
     }
 
@@ -324,6 +352,8 @@ public partial class MainWindow : Window, IDisposable
             }
             else if (status.Contains("ERROR", StringComparison.Ordinal))
             {
+                ConnectionDetails.Text = status;
+                ConnectionDetails.IsVisible = true;
                 AddActivity(status);
             }
             else if (status.Contains("RECEIVED SERVER EVENT", StringComparison.Ordinal))

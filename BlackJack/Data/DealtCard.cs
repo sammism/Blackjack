@@ -4,7 +4,6 @@ namespace Blackjack.Data;
 public class DealtCard
 {
     public int ID { get; set; }
-
     public int Value { get; set; }
 
     public string Suit { get; set; } = "";

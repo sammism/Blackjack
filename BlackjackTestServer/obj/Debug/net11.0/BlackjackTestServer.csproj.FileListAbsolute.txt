@@ -1,0 +1,17 @@
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\bin\Debug\net11.0\BlackjackTestServer.exe
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\bin\Debug\net11.0\BlackjackTestServer.deps.json
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\bin\Debug\net11.0\BlackjackTestServer.runtimeconfig.json
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\bin\Debug\net11.0\BlackjackTestServer.runtimeconfig.dev.json
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\bin\Debug\net11.0\BlackjackTestServer.dll
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\bin\Debug\net11.0\BlackjackTestServer.pdb
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\BlackjackTestServer.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\BlackjackTestServer.AssemblyInfoInputs.cache
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\BlackjackTestServer.AssemblyInfo.cs
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\BlackjackTestServer.csproj.CoreCompileInputs.cache
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\BlackjackTestServer.sourcelink.json
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\BlackjackTestServer.dll
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\refint\BlackjackTestServer.dll
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\BlackjackTestServer.pdb
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\BlackjackTestServer.genruntimeconfig.cache
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\ref\BlackjackTestServer.dll
+C:\Users\Samira\OneDrive\Documents\GitHub\Blackjack\BlackjackTestServer\obj\Debug\net11.0\Blackjac.7F442F8F.Up2Date

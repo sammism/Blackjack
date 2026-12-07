@@ -5,7 +5,7 @@ using System.Net;
 using System.Net.Sockets;
 
 // Usage:
-// dotnet run <port> (defaults to 4253)
+// dotnet run <port> (defaults to 4254)
 // Afterwards simply type what you want to send to your connected client(s).
 
 namespace BlackjackServer;
@@ -43,7 +43,7 @@ class BlackjackClient
 
     public static async Task RunAsync(string[] args)
     {
-        int port = 4253;
+        int port = 4254;
 
         try
         {

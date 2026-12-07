@@ -43,7 +43,7 @@ public class BlackjackGame : IDisposable
     public async Task ConnectToServerAsync(
         string name,
         string ip = "127.0.0.1",
-        int port = 4253)
+        int port = 4254)
     {
         await client.ConnectAsync(ip, port);
         connected = true;
@@ -135,6 +135,12 @@ public class BlackjackGame : IDisposable
         {
             Console.WriteLine($"Invalid server event: {ex.Message}");
             ConnectionStatusChanged?.Invoke($"● SERVER ERROR · {ex.Message}");
+        }
+        catch (Exception ex)
+        {
+            Console.Error.WriteLine($"Server event processing failed: {ex}");
+            ConnectionStatusChanged?.Invoke(
+                $"● SERVER ERROR · {ex.GetType().Name}: {ex.Message}");
         }
         finally
         {

@@ -7,6 +7,7 @@ namespace Blackjack.Cards;
 public class Hand
 {
     private readonly List<Card> cards = new();
+    public IReadOnlyList<Card> Cards => cards;
 
     public void AddCard(Card card)
     {

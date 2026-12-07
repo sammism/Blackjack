@@ -9,6 +9,6 @@ public class Round
     public int RoundNumber {get; set;}
     public bool DealerBust {get; set;}
     public int DealerVisibleCard {get; set;}
-    public List<Player> PlayerHands {get; set;}
-    public List<Card> DealerCards {get; set;}
+    public List<Player> PlayerHands {get; set;} = [];
+    public List<Card> DealerCards {get; set;} = [];
 }

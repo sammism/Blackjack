@@ -1,0 +1,22 @@
+
+namespace Blackjack;
+
+public enum EventType
+{
+    ClientConnection = 1,
+    OnClientRegistration = 2,
+    PlayerJoined = 3,
+    PlayerLEft = 4,
+    RoundStarted = 5,
+    RoundEnded = 6,
+    CardDealt = 7,
+    TurnStarted = 8,
+    TurnEnded = 9,
+    PlayerBusted = 10,
+    PlayerStood = 11,
+    DealerHoleCardRevealed = 12,
+    BetPlaced = 13,
+    BetResolved = 14,
+    QuizEvent = 15,
+    GomeOverEvent = 16
+}

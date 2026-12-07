@@ -2,10 +2,138 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        mc:Ignorable="d" d:DesignWidth="300" d:DesignHeight="200"
+        mc:Ignorable="d"
         x:Class="CounterDemo.MainWindow"
-        Title="Counter Demo" Width="300" Height="200">
+        Title="Blackjack Table"
+        Width="1200"
+        Height="820"
+        MinWidth="900"
+        MinHeight="650"
+        Background="#101812">
+    <Grid RowDefinitions="Auto,*" Margin="24">
+        <Border Grid.Row="0"
+                Background="#19251D"
+                BorderBrush="#314438"
+                BorderThickness="1"
+                CornerRadius="14"
+                Padding="16"
+                Margin="0,0,0,18">
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <StackPanel Grid.Row="0" Grid.Column="0" Spacing="3">
+                    <TextBlock Text="BLACKJACK" FontSize="24" FontWeight="Bold" Foreground="#F3E9D2"/>
+                    <TextBlock Text="MULTIPLAYER TABLE" FontSize="11" Foreground="#A5B6A6"/>
+                </StackPanel>
+                <TextBlock x:Name="ConnectionStatus"
+                           Grid.Row="0"
+                           Grid.Column="1"
+                           Text="●  DISCONNECTED"
+                           Foreground="#E7A47D"
+                           VerticalAlignment="Center"
+                           FontWeight="SemiBold"/>
+                <StackPanel Grid.Row="1" Grid.ColumnSpan="2"
+                            Orientation="Horizontal" Spacing="10" Margin="0,14,0,0">
+                    <TextBox x:Name="NameInput" Width="170" PlaceholderText="Your name" Text="Player"/>
+                    <TextBox x:Name="HostInput" Width="150" PlaceholderText="Server address" Text="127.0.0.1"/>
+                    <TextBox x:Name="PortInput" Width="90" PlaceholderText="Port" Text="4253"/>
+                    <Button x:Name="ConnectButton" Content="Connect" Click="ConnectClick"
+                            Background="#D7B876" Foreground="#172018" FontWeight="Bold"/>
+                </StackPanel>
+            </Grid>
+        </Border>
 
-    <ListBox x:Name="Output" Margin="10"/>
+        <Grid Grid.Row="1" ColumnDefinitions="*,300" ColumnSpacing="18">
+            <Grid Grid.Column="0" RowDefinitions="*,Auto,Auto" RowSpacing="16">
+                <Border Grid.Row="0" Background="#214A35" BorderBrush="#477556"
+                        BorderThickness="1" CornerRadius="22" Padding="24">
+                    <Grid RowDefinitions="Auto,*,Auto,*" RowSpacing="14">
+                        <StackPanel Grid.Row="0" HorizontalAlignment="Center" Spacing="3">
+                            <TextBlock Text="DEALER" Foreground="#C3D4C1" FontSize="12"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="DealerTotal" Text="Waiting for deal"
+                                       Foreground="#F3E9D2" FontSize="14"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                        <ItemsControl x:Name="DealerCards" Grid.Row="1" HorizontalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="10"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
 
+                        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Spacing="4">
+                            <TextBlock x:Name="RoundLabel" Text="Waiting for the next round"
+                                       Foreground="#E3D0A4" FontSize="18" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock Text="YOUR HAND" Foreground="#C3D4C1" FontSize="12"
+                                       HorizontalAlignment="Center"/>
+                            <TextBlock x:Name="PlayerTotal" Text="Connect to join the table"
+                                       Foreground="#F3E9D2" FontSize="14"
+                                       HorizontalAlignment="Center"/>
+                        </StackPanel>
+                        <ItemsControl x:Name="PlayerCards" Grid.Row="3" HorizontalAlignment="Center">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="10"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                        </ItemsControl>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Background="#19251D" BorderBrush="#314438"
+                        BorderThickness="1" CornerRadius="14" Padding="16">
+                    <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="WAGER" Foreground="#A5B6A6" FontSize="11"/>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Text="$" Foreground="#D7B876" FontSize="20" VerticalAlignment="Center"/>
+                                <TextBox x:Name="BetInput" Width="110" Text="10"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Button x:Name="BetButton" Grid.Column="1" Content="Place bet"
+                                Click="BetClick" VerticalAlignment="Center"
+                                Background="#D7B876" Foreground="#172018" FontWeight="Bold"/>
+                        <TextBlock x:Name="BetStatus" Grid.Row="1" Grid.ColumnSpan="2"
+                                   Text="Your bet will be available when a round starts."
+                                   Foreground="#A5B6A6" Margin="0,10,0,0"/>
+                    </Grid>
+                </Border>
+
+                <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="12">
+                    <Button x:Name="HitButton" Content="HIT" Width="130" Height="48"
+                            Click="HitClick" Background="#D7B876" Foreground="#172018"
+                            FontSize="16" FontWeight="Bold"/>
+                    <Button x:Name="StandButton" Content="STAND" Width="130" Height="48"
+                            Click="StandClick" Background="#33443A" Foreground="#F3E9D2"
+                            FontSize="16" FontWeight="Bold"/>
+                </StackPanel>
+            </Grid>
+
+            <Grid Grid.Column="1" RowDefinitions="*,220" RowSpacing="16">
+                <Border Grid.Row="0" Background="#19251D" BorderBrush="#314438"
+                        BorderThickness="1" CornerRadius="14" Padding="16">
+                    <Grid RowDefinitions="Auto,*">
+                        <StackPanel Spacing="3">
+                            <TextBlock Text="AT THE TABLE" Foreground="#F3E9D2"
+                                       FontSize="15" FontWeight="SemiBold"/>
+                            <TextBlock x:Name="PlayerCount" Text="0 players"
+                                       Foreground="#A5B6A6" FontSize="12"/>
+                        </StackPanel>
+                        <ListBox x:Name="PlayersList" Grid.Row="1" Margin="0,12,0,0"
+                                 Background="Transparent" BorderThickness="0"/>
+                    </Grid>
+                </Border>
+                <Border Grid.Row="1" Background="#19251D" BorderBrush="#314438"
+                        BorderThickness="1" CornerRadius="14" Padding="16">
+                    <Grid RowDefinitions="Auto,*">
+                        <TextBlock Text="TABLE ACTIVITY" Foreground="#F3E9D2"
+                                   FontSize="13" FontWeight="SemiBold"/>
+                        <ListBox x:Name="ActivityLog" Grid.Row="1" Margin="0,8,0,0"
+                                 Background="Transparent" BorderThickness="0"/>
+                    </Grid>
+                </Border>
+            </Grid>
+        </Grid>
+    </Grid>
 </Window>

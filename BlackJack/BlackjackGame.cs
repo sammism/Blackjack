@@ -14,6 +14,14 @@ public class BlackjackGame : IDisposable
     private bool canPlay;
     private bool registered;
 
+    public event Action<string>? ServerEventReceived;
+    public event Action<string>? ConnectionStatusChanged;
+
+    public bool CanBet => canBet;
+    public bool CanPlay => canPlay;
+    public bool IsRegistered => registered;
+    public IReadOnlyCollection<int> ConnectedPlayerIds => eventHandler.ConnectedPlayerIds;
+
     public BlackjackGame()
     {
         context = new BlackjackContext();
@@ -39,10 +47,49 @@ public class BlackjackGame : IDisposable
     {
         await client.ConnectAsync(ip, port);
         connected = true;
+        ConnectionStatusChanged?.Invoke("● TCP CONNECTED · WAITING FOR SERVER");
 
-        _ = Task.Run(ReceiveServerEventsAsync);
+        bool receiveLoopStarted = false;
 
-        await client.RegisterNameAsync(name);
+        try
+        {
+            Task<string?> connectionRead = client.ReceiveEventAsync();
+            Task handshakeTimeout = Task.Delay(TimeSpan.FromSeconds(30));
+            if (await Task.WhenAny(connectionRead, handshakeTimeout) != connectionRead)
+                throw new IOException(
+                    "Timed out waiting for the server's ClientConnection event. " +
+                    "Confirm the server sends event 1 immediately after accepting the connection.");
+
+            string? connectionEvent = await connectionRead;
+
+            if (connectionEvent == null)
+                throw new IOException("The server disconnected before sending ClientConnection.");
+
+            Console.WriteLine($"[Server -> Client]: {connectionEvent}");
+            ConnectionStatusChanged?.Invoke($"● RECEIVED SERVER EVENT {connectionEvent}");
+            string[] parts = connectionEvent.Split(',');
+            if (parts.Length == 0 ||
+                !int.TryParse(parts[0], out int eventId) ||
+                eventId != (int)ServerEventType.ClientConnection)
+            {
+                throw new InvalidDataException("Expected ClientConnection as the first server event.");
+            }
+
+            await eventHandler.HandleEventAsync(connectionEvent);
+            ServerEventReceived?.Invoke(connectionEvent);
+            await client.RegisterNameAsync(name);
+
+            _ = Task.Run(ReceiveServerEventsAsync);
+            receiveLoopStarted = true;
+        }
+        finally
+        {
+            if (!receiveLoopStarted)
+            {
+                connected = false;
+                client.Disconnect();
+            }
+        }
     }
 
     private async Task ReceiveServerEventsAsync()
@@ -57,9 +104,13 @@ public class BlackjackGame : IDisposable
                     break;
 
                 await eventHandler.HandleEventAsync(message);
+                ServerEventReceived?.Invoke(message);
 
                 if (eventHandler.PlayerID >= 0)
                     registered = true;
+
+                if (eventHandler.GameOver)
+                    break;
             }
         }
         catch (IOException ex)
@@ -70,9 +121,26 @@ public class BlackjackGame : IDisposable
         catch (ObjectDisposedException)
         {
         }
+        catch (InvalidDataException ex)
+        {
+            Console.WriteLine($"Invalid server event: {ex.Message}");
+            ConnectionStatusChanged?.Invoke($"● SERVER ERROR · {ex.Message}");
+        }
+        catch (FormatException ex)
+        {
+            Console.WriteLine($"Invalid server event: {ex.Message}");
+            ConnectionStatusChanged?.Invoke($"● SERVER ERROR · {ex.Message}");
+        }
+        catch (IndexOutOfRangeException ex)
+        {
+            Console.WriteLine($"Invalid server event: {ex.Message}");
+            ConnectionStatusChanged?.Invoke($"● SERVER ERROR · {ex.Message}");
+        }
         finally
         {
             connected = false;
+            client.Disconnect();
+            ConnectionStatusChanged?.Invoke("● DISCONNECTED");
         }
     }
 

@@ -41,7 +41,7 @@ class BlackjackClient
 
     static int nextId = 0;
 
-    public static async Task Main(string[] args)
+    public static async Task RunAsync(string[] args)
     {
         int port = 4253;
 
@@ -54,7 +54,16 @@ class BlackjackClient
         }
         catch (SocketException ex)
         {
-            Console.WriteLine($"Network error: {ex.Message}");
+            if (ex.SocketErrorCode == SocketError.AddressAlreadyInUse)
+            {
+                Console.WriteLine(
+                    $"Port {port} is already in use. Stop the server already using it, " +
+                    $"or start this server on another port: dotnet run --project BlackjackServer\\BlackjackServer.csproj -- {port + 1}");
+            }
+            else
+            {
+                Console.WriteLine($"Network error: {ex.Message}");
+            }
         }
     }
 
@@ -65,6 +74,7 @@ class BlackjackClient
         listener.Start();
 
         Console.WriteLine($"Server listening on port {port}. Ctrl+C to quit.");
+        _ = SendLoopAsync();
 
         while (true)
         {
@@ -77,6 +87,7 @@ class BlackjackClient
     static async Task HandleClientAsync(TcpClient tcp)
     {
         int id = Interlocked.Increment(ref nextId);
+        int[] connectedIds = clients.Keys.ToArray();
 
         string endpoint = tcp.Client.RemoteEndPoint?.ToString() ?? "unknown";
 
@@ -90,16 +101,19 @@ class BlackjackClient
             // In the real version the registered name will determine the ID,
             // rather than just the connection.
 
-            clients[id] = new ClientConnection(writer);
+            ClientConnection connection = new(writer);
+            clients[id] = connection;
+            string connectionEvent = connectedIds.Length == 0
+                ? "1"
+                : $"1,{string.Join(",", connectedIds)}";
+            await connection.SendAsync(connectionEvent);
+            Console.WriteLine($"[Server -> Client {id}]: {connectionEvent}");
 
             Console.WriteLine($"Client {id} connected from {endpoint}");
 
             try
             {
-                Task recv = ReceiveLoopAsync(id, reader);
-                Task send = SendLoopAsync(id);
-
-                await Task.WhenAny(recv, send);
+                await ReceiveLoopAsync(id, reader, connection);
             }
             catch (IOException)
             {
@@ -113,8 +127,13 @@ class BlackjackClient
         }
     }
 
-    static async Task ReceiveLoopAsync(int clientId, StreamReader reader)
+    static async Task ReceiveLoopAsync(
+        int clientId,
+        StreamReader reader,
+        ClientConnection connection)
     {
+        bool registered = false;
+
         while (true)
         {
             string? line = await reader.ReadLineAsync();
@@ -124,10 +143,23 @@ class BlackjackClient
 
             Console.WriteLine($"[Client {clientId}]: {line}");
 
-            if (ParseClientCommand(line))
-                await SendAsnyc("Sent a valid message!", clientId);
-            else
-                await SendAsnyc("Sent an invalid message!", clientId);
+            if (!ParseClientCommand(line))
+                continue;
+
+            string[] parts = line.Split(',');
+            if (!registered &&
+                int.TryParse(parts[0], out int eventId) &&
+                eventId == 1)
+            {
+                registered = true;
+                await connection.SendAsync($"2,{clientId}");
+
+                foreach (var pair in clients)
+                {
+                    if (pair.Key != clientId)
+                        await pair.Value.SendAsync($"3,{clientId}");
+                }
+            }
         }
     }
 
@@ -244,7 +276,7 @@ class BlackjackClient
         }
     }
 
-    static async Task SendLoopAsync(int clientId)
+    static async Task SendLoopAsync()
     {
         while (true)
         {

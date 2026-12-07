@@ -1,28 +1,30 @@
-using Blackjack.Data; 
-using Microsoft.EntityFrameworkCore; 
+using Blackjack.Data;
+using Microsoft.EntityFrameworkCore;
 using Stats;
 
 namespace Blackjack.Network;
 
-public class ServerEventHandler 
-{ 
-    private readonly BlackjackContext db; 
-    private readonly Func<int, Task> sendQuizAnswer; 
-    private readonly Statistics statistics; 
-    private GameRound? currentRound; 
-    private int playerId {get; set;}= -1; 
-    private int currentQuizId = -1; 
+public class ServerEventHandler
+{
+    private readonly BlackjackContext db;
+    private readonly Func<int, Task> sendQuizAnswer;
+    private readonly Statistics statistics;
+    private readonly HashSet<int> connectedPlayerIds = [];
+    private GameRound? currentRound;
+    private int playerId { get; set; } = -1;
     private bool gameOver;
 
     public int PlayerID => playerId;
     public bool GameOver => gameOver;
+    public IReadOnlyCollection<int> ConnectedPlayerIds => connectedPlayerIds.ToArray();
     private readonly Action<bool> setBettingAvailable;
     private readonly Action<bool> setTurnAvailable;
 
-    public ServerEventHandler( BlackjackContext context,
-                                Func<int, Task> answerCallback,
-                                Action<bool> bettingCallback,
-                                Action<bool> turnCallback)
+    public ServerEventHandler(
+        BlackjackContext context,
+        Func<int, Task> answerCallback,
+        Action<bool> bettingCallback,
+        Action<bool> turnCallback)
     {
         db = context;
         sendQuizAnswer = answerCallback;
@@ -39,22 +41,33 @@ public class ServerEventHandler
     public async Task HandleEventAsync(string message)
     {
         string[] parts = message.Split(',');
-        if (parts.Length == 0 || !int.TryParse(parts[0], out int eventId)) return;
+        int eventId = int.Parse(parts[0]);
 
         switch ((ServerEventType)eventId)
         {
             case ServerEventType.ClientConnection:
-                Console.WriteLine("Connected to server.");
+                connectedPlayerIds.Clear();
+                for (int i = 1; i < parts.Length; i++)
+                {
+                    connectedPlayerIds.Add(int.Parse(parts[i]));
+                }
+                Console.WriteLine(
+                    $"Connected to server. {connectedPlayerIds.Count} player(s) are already connected.");
                 break;
             case ServerEventType.OnClientRegistration:
                 playerId = int.Parse(parts[1]);
+                connectedPlayerIds.Add(playerId);
                 Console.WriteLine($"Registered player ID: {playerId}");
                 break;
             case ServerEventType.PlayerJoined:
-                Console.WriteLine($"Player {parts[1]} joined.");
+                int joinedPlayerId = int.Parse(parts[1]);
+                connectedPlayerIds.Add(joinedPlayerId);
+                Console.WriteLine($"Player {joinedPlayerId} joined.");
                 break;
             case ServerEventType.PlayerLeft:
-                Console.WriteLine($"Player {parts[1]} left.");
+                int leftPlayerId = int.Parse(parts[1]);
+                connectedPlayerIds.Remove(leftPlayerId);
+                Console.WriteLine($"Player {leftPlayerId} left.");
                 break;
             case ServerEventType.RoundStarted:
                 setBettingAvailable(true);
@@ -63,20 +76,15 @@ public class ServerEventHandler
             case ServerEventType.RoundEnded:
                 setBettingAvailable(false);
                 setTurnAvailable(false);
-                await HandleRoundEnded();
+                await HandleRoundEnded(int.Parse(parts[1]));
                 break;
             case ServerEventType.CardDealt:
                 await HandleCardDealt(parts);
                 break;
             case ServerEventType.TurnStarted:
                 int turnPlayerId = int.Parse(parts[1]);
-
-                Console.WriteLine($"DEBUG: Your ID = {playerId}");
-                Console.WriteLine($"DEBUG: Turn player ID = {turnPlayerId}");
-
                 setTurnAvailable(turnPlayerId == playerId);
-
-                Console.WriteLine($"DEBUG: Is your turn = {turnPlayerId == playerId}");
+                Console.WriteLine($"Player {turnPlayerId}'s turn started.");
                 break;
             case ServerEventType.TurnEnded:
                 int endedPlayerId = int.Parse(parts[1]);
@@ -85,14 +93,17 @@ public class ServerEventHandler
                 Console.WriteLine($"Player {endedPlayerId}'s turn ended.");
                 break;
             case ServerEventType.PlayerBusted:
-                Console.WriteLine($"Player {parts[1]} busted!");
-                await UpdatePlayerResult(int.Parse(parts[1]), "Bust");
+                int bustedPlayerId = int.Parse(parts[1]);
+                Console.WriteLine($"Player {bustedPlayerId} busted!");
+                await UpdatePlayerResult(bustedPlayerId, "Bust");
                 break;
             case ServerEventType.PlayerStood:
-                Console.WriteLine($"Player {parts[1]} stood.");
+                int stoodPlayerId = int.Parse(parts[1]);
+                Console.WriteLine($"Player {stoodPlayerId} stood.");
                 break;
             case ServerEventType.DealerHoleCardRevealed:
-                Console.WriteLine("Dealer revealed their hidden card.");
+                int holeCardValue = int.Parse(parts[1]);
+                Console.WriteLine($"Dealer revealed a {holeCardValue} of {parts[2]}.");
                 break;
             case ServerEventType.BetPlaced:
                 await HandleBetPlaced(parts);
@@ -107,6 +118,11 @@ public class ServerEventHandler
                 gameOver = true;
                 Console.WriteLine("Game over!");
                 break;
+            case ServerEventType.ShoeReshuffled:
+                Console.WriteLine("The dealer reshuffled the shoe.");
+                break;
+            default:
+                throw new InvalidDataException($"Unknown server event ID: {eventId}.");
         }
     }
 
@@ -123,9 +139,17 @@ public class ServerEventHandler
         Console.WriteLine($"Round {roundNumber} started.");
     }
 
-    private async Task HandleRoundEnded()
+    private async Task HandleRoundEnded(int roundNumber)
     {
-        if (currentRound == null) return;
+        if (currentRound == null)
+            return;
+
+        if (currentRound.RoundNumber != roundNumber)
+        {
+            throw new InvalidDataException(
+                $"Round-ended event for round {roundNumber} received while round {currentRound.RoundNumber} is active.");
+        }
+
         await db.SaveChangesAsync();
         Console.WriteLine("Round completed.");
         currentRound = null;
@@ -146,6 +170,20 @@ public class ServerEventHandler
         {
             currentRound.DealerCards.Add(card);
             if (currentRound.DealerVisibleCard == 0) currentRound.DealerVisibleCard = value;
+
+            int aceCount = currentRound.DealerCards.Count(dealerCard => dealerCard.Value == 1);
+            int dealerTotal = currentRound.DealerCards.Sum(dealerCard => dealerCard.Value switch
+            {
+                1 => 11,
+                11 or 12 or 13 => 10,
+                _ => dealerCard.Value
+            });
+            while (dealerTotal > 21 && aceCount > 0)
+            {
+                dealerTotal -= 10;
+                aceCount--;
+            }
+            currentRound.DealerBust = dealerTotal > 21;
         }
         else
         {
@@ -160,7 +198,9 @@ public class ServerEventHandler
         }
 
         await db.SaveChangesAsync();
-        Console.WriteLine($"Player {recipientId} received {value} of {suit}.");
+        Console.WriteLine(isDealer
+            ? $"Dealer received {value} of {suit}."
+            : $"Player {recipientId} received {value} of {suit}.");
     }
 
     private async Task HandleBetPlaced(string[] parts)
@@ -227,18 +267,15 @@ public class ServerEventHandler
                 answer = statistics.LongestWinningStreak(int.Parse(parts[2]));
                 break;
             case 6:
-                answer = Convert.ToInt32(statistics.DealerBustPercentage(int.Parse(parts[2])));
+                answer = Convert.ToInt32(
+                    statistics.DealerBustPercentage(int.Parse(parts[2])));
                 break;
             default:
                 Console.WriteLine($"Unknown quiz ID: {quizId}");
                 return;
         }
 
-        currentQuizId = quizId;
         Console.WriteLine($"Quiz {quizId}: Answer = {answer}");
         await sendQuizAnswer(answer);
-        currentQuizId = -1;
     }
-
-
 }

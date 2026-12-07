@@ -48,7 +48,18 @@ public class NetworkClient
         }
     }
 
-    public Task RegisterNameAsync(string name) => SendAsync($"1,{name}");
+    public Task RegisterNameAsync(string name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name.Contains(',') ||
+            name.Contains('\r') || name.Contains('\n'))
+        {
+            throw new ArgumentException(
+                "Name must be non-empty and cannot contain commas or line breaks.",
+                nameof(name));
+        }
+
+        return SendAsync($"1,{name}");
+    }
     public Task PlaceBetAsync(int bet) => SendAsync($"2,{bet}");
     public Task HitAsync() => SendAsync("3");
     public Task StandAsync() => SendAsync("4");

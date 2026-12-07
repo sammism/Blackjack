@@ -7,4 +7,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Compile Remove="BlackJack\**\*.cs" />
+    <Compile Remove="**\obj\**\*.cs" />
+  </ItemGroup>
+
 </Project>

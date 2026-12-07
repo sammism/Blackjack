@@ -18,5 +18,6 @@ public enum ServerEventType
     BetPlaced = 13,
     BetResolved = 14,
     QuizEvent = 15,
-    GameOverEvent = 16
+    GameOverEvent = 16,
+    ShoeReshuffled = 17
 }
